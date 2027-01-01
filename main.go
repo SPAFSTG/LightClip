@@ -61,6 +61,10 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if r.URL.Path == "/file" || strings.HasPrefix(r.URL.Path, "/get/") {
+		fileAPI(w, r)
+		return
+	}
 	if r.URL.Path != "/clip" || r.Header.Get("X-Key") != key {
 		w.WriteHeader(403)
 		return
@@ -94,7 +98,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			}
 		})
 	}
-	m := map[string]any{"v": version}
+	m := map[string]any{"v": version, "file": current()}
 	if strconv.Itoa(version) != r.Header.Get("X-Version") {
 		m["text"] = value
 	}
@@ -144,7 +148,7 @@ func run() error {
 	if len(listeners) == 0 {
 		return fmt.Errorf("No private IPv4 address. Connect to Wi-Fi and restart.")
 	}
-	srv := &http.Server{Handler: http.HandlerFunc(serve), ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
+	srv := &http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 8 * time.Second, ReadTimeout: 5 * time.Minute, WriteTimeout: 6 * time.Minute, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	for _, l := range listeners {
 		go srv.Serve(l)
 	}
