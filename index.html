@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>轻贴 · 共享剪贴板</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--ink:#1d1d1f;--sub:#686871;--panel:#fff;--line:#80808a29;--blue:#006bdc;--wash:#edf5ff;--light:#f5f5f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:972px;margin:auto;padding:clamp(32px,8vh,105px) 32px}
+header,h2,footer,button,.status,.logo,.note{display:flex;align-items:center;gap:9px}
+header{margin-bottom:26px;gap:15px}
+h1,h2,p{margin:0}
+h1{font-size:30px;letter-spacing:-1px;line-height:1.2}header p{font-size:14px;color:var(--sub);margin-top:3px}
+.logo{justify-content:center;width:56px;height:56px;border-radius:14px;background:linear-gradient(155deg,#62c9ff,#087ffe 58%,#0058dc);color:white;box-shadow:inset 0 1px 2px #ffffff75,0 5px 13px #007aff26}
+svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.logo svg{width:35px;height:35px;stroke-width:1.6}
+.status{margin-left:auto;font-size:13px;font-weight:500;background:var(--panel);padding:7px 13px;border-radius:30px;gap:7px;box-shadow:0 1px 5px #13132608}
+.status:before{content:"";width:8px;height:8px;background:#ff9500;border-radius:50%}
+.online:before{background:#28c55c;box-shadow:0 0 0 3px #30d15816}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px}
+article,section{background:var(--panel);border-radius:24px;padding:24px;box-shadow:0 2px 6px #13132604,0 8px 26px #13132606,0 0 0 1px #13132604}
+article+article{margin-top:20px}
+h2{font-size:18px;font-weight:600}h2 svg{color:var(--blue)}
+textarea,select,button{font:inherit;color:inherit;border:0}
+textarea{display:block;background:transparent;width:100%;padding:0;margin:17px 0;resize:none;line-height:1.6;border-radius:0;height:100px;outline:none;font-size:17px}
+textarea::placeholder{color:var(--sub);opacity:.82}
+article:focus-within{box-shadow:0 0 0 2px #0084ff59}
+footer{border-top:1px solid var(--line);padding-top:15px;justify-content:space-between;color:var(--sub);font-size:13px}
+button{justify-content:center;border-radius:30px;background:#0071e3;color:white;min-height:40px;padding:0 20px;font-size:15px;font-weight:550;gap:6px;cursor:pointer;transition:transform .15s,filter .15s}
+button svg{width:17px;height:17px}
+button:disabled{background:var(--wash);color:var(--blue);cursor:default}
+button:enabled:hover{filter:brightness(1.09)}
+button:enabled:active{transform:scale(.96)}
+#clear{background:none;color:var(--sub);padding:0 5px 0 0;font-size:14px}
+#clear:disabled{opacity:.55}
+section{width:290px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+section p,.note{font-size:14px;color:var(--sub);line-height:1.7}
+img{width:218px;height:218px;display:block;background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--line);image-rendering:pixelated}
+select{background:var(--light);border-radius:10px;padding:10px;font-size:14px;width:100%;text-overflow:ellipsis}
+.note{justify-content:center;font-size:13px;margin-top:23px;text-align:center}
+.note svg{width:16px;height:16px}
+aside{position:fixed;bottom:9vh;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);border-radius:24px;padding:12px 22px;width:max-content;max-width:95%;font-size:15px;box-shadow:0 6px 20px #0002}
+aside:empty,[hidden]{display:none}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--panel:#1c1c1e;--ink:#f5f5f7;--sub:#aeaeb2;--light:#2c2c2e;--wash:#193251;--blue:#69b4ff;--line:#ffffff20}}
+@media(max-width:780px){main{max-width:570px;padding:calc(25px + env(safe-area-inset-top)) 16px 32px}.grid{display:flex;flex-direction:column;gap:16px}section{width:100%}article{padding:19px;border-radius:21px}article+article{margin-top:16px}header{gap:11px;margin:0 3px 21px}h1{font-size:25px}.logo{width:48px;height:48px}h2{font-size:17px}textarea{height:clamp(84px,14vh,145px)}button{min-height:44px}.note{display:block;padding:0 8px}.note svg{vertical-align:-3px}.status{max-width:43%;padding:6px 10px}.status:before{flex:none}}
+</style>
+<main><header><div class="logo"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="15" rx="3"/><path d="M8 4q.5-2 3-2h7q3 0 3 3v9q0 2-2 2M6.5 12h6m-6 4h4"/></svg></div><div><h1>轻贴</h1><p>共享剪贴板</p></div><span class="status" id="state">正在连接</span></header>
+<div class="grid"><div>
+<article><h2><svg viewBox="0 0 24 24"><path d="M12 2v11m-4-4 4 4 4-4M6 6H4L2 15v4q0 2 2 2h16q2 0 2-2v-4l-2-9h-2M2 15h6l2 2h4l2-2h6"/></svg>共享内容</h2>
+<textarea id="out" readonly aria-label="共享内容" placeholder="收到的文字会显示在这里"></textarea>
+<footer><button id="clear" disabled><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>清空</button><button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="3"/><path d="M5 16H3V2h13v3"/></svg>复制到本机</button></footer></article>
+<article><h2><svg viewBox="0 0 24 24"><path d="M13 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-8M9 15l1-4 9-9 3 3-9 9z"/></svg>发送文字</h2>
+<textarea id="draft" aria-label="发送文字" placeholder="粘贴或输入文字…"></textarea>
+<footer><span>发送后替换共享内容</span><button id="send" disabled>发送<svg viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7" stroke-width="2.4"/></svg></button></footer></article></div>
+<section hidden id="pair"><h2>连接 iPhone</h2><p>连接同一个 Wi-Fi 后<br>用 iPhone 相机扫描二维码</p><img id="code" alt="连接二维码"><select id="net" aria-label="网络地址">OPTIONS</select><p>如无法连接，请切换上方地址<br>并保持轻贴程序运行</p></section></div>
+<p class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 共享内容将在 10 分钟后清空。传输未加密，请使用可信 Wi-Fi。</p><aside id="msg" role="status"></aside></main>
+<script>
+const $=id=>document.getElementById(id),out=$('out'),draft=$('draft'),send=$('send'),copy=$('copy'),clearBtn=$('clear')
+const [key,mode]=location.hash.slice(1).split('!')
+let version=-1,busy=false,timer
+function toast(s){$('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3200)}
+function buttons(){send.disabled=busy||!draft.value||!key;copy.disabled=!out.value;clearBtn.disabled=busy||!out.value}
+draft.oninput=buttons
+async function sync(body){
+ const write=body!==undefined
+ if(!key){$('state').textContent='请重新扫码';return}
+ if(write){busy=true;buttons()}
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),5500)
+ try{
+ const r=await fetch('/clip',{method:write?'POST':'GET',headers:{'X-Key':key,'X-Version':String(version)},body,signal:c.signal})
+ if(!r.ok){if(r.status===413)return toast('文字超过 256 KB，请分段发送');throw Error()}
+ const a=await r.json()
+ if(a.v>version){version=a.v;out.value=a.text}
+ $('state').textContent='已连接';$('state').classList.add('online')
+ if(write){if(body===draft.value)draft.value='';toast(body?'已发送':'已清空')}
+ }catch(e){$('state').textContent='重新连接中';$('state').classList.remove('online');if(write)toast('未确认发送结果，请检查连接')}
+ finally{clearTimeout(t);if(write)busy=false;buttons()}
+}
+send.onclick=()=>sync(draft.value)
+clearBtn.onclick=()=>sync('')
+copy.onclick=async()=>{
+ out.focus();out.select();out.setSelectionRange(0,out.value.length)
+ try{if(navigator.clipboard)await navigator.clipboard.writeText(out.value)
+ else if(!document.execCommand('copy'))throw Error()
+ toast('已复制到本机')}catch(e){toast('请长按选中的文字，点“复制”')}
+}
+if(mode==='pc' && $('net').options.length){
+const update=()=>{$('code').src='/qr?i='+$('net').selectedIndex}
+$('net').onchange=update;update();$('pair').hidden=false
+}
+async function poll(){if(!document.hidden)await sync();setTimeout(poll,1000)}
+poll()
+</script></html>
