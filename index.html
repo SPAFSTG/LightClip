@@ -40,6 +40,19 @@ aside{position:fixed;bottom:9vh;left:50%;transform:translateX(-50%);background:v
 aside:empty,[hidden]{display:none}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--panel:#1c1c1e;--ink:#f5f5f7;--sub:#aeaeb2;--light:#2c2c2e;--wash:#193251;--blue:#69b4ff;--line:#ffffff20}}
 @media(max-width:780px){main{max-width:570px;padding:calc(25px + env(safe-area-inset-top)) 16px 32px}.grid{display:flex;flex-direction:column;gap:16px}section{width:100%}article{padding:19px;border-radius:21px}article+article{margin-top:16px}header{gap:11px;margin:0 3px 21px}h1{font-size:25px}.logo{width:48px;height:48px}h2{font-size:17px}textarea{height:clamp(84px,14vh,145px)}button{min-height:44px}.note{display:block;padding:0 8px}.note svg{vertical-align:-3px}.status{max-width:43%;padding:6px 10px}.status:before{flex:none}}
+#dropzone{background:var(--light);padding:16px 8px;border-radius:16px;text-align:center;margin-top:16px}
+#dropzone.active{outline:2px dashed var(--blue)}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#info,#size{color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+#choose,#cancel,#remove{background:var(--wash);color:var(--blue)}
+#download{background:#0071e3;color:white;text-decoration:none;font-size:15px;border-radius:25px;padding:10px 20px}
+#incoming{margin-top:15px;overflow-wrap:anywhere}
+#preview{width:100%;height:auto;max-height:260px;object-fit:contain;background:var(--light);image-rendering:auto;margin:12px 0}
+#size{display:block;margin:4px 0 12px}
+#progress{margin-top:14px;width:85%;accent-color:var(--blue)}
+section{position:sticky;top:20px;align-self:start}
+@media(max-width:780px){section{position:static}}
+textarea{height:72px}
 </style>
 <main><header><div class="logo"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="15" rx="3"/><path d="M8 4q.5-2 3-2h7q3 0 3 3v9q0 2-2 2M6.5 12h6m-6 4h4"/></svg></div><div><h1>轻贴</h1><p>共享剪贴板</p></div><span class="status" id="state">正在连接</span></header>
 <div class="grid"><div>
@@ -48,7 +61,20 @@ aside:empty,[hidden]{display:none}
 <footer><button id="clear" disabled><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>清空</button><button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="3"/><path d="M5 16H3V2h13v3"/></svg>复制到本机</button></footer></article>
 <article><h2><svg viewBox="0 0 24 24"><path d="M13 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-8M9 15l1-4 9-9 3 3-9 9z"/></svg>发送文字</h2>
 <textarea id="draft" aria-label="发送文字" placeholder="粘贴或输入文字…"></textarea>
-<footer><span>发送后替换共享内容</span><button id="send" disabled>发送<svg viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7" stroke-width="2.4"/></svg></button></footer></article></div>
+<footer><span>发送后替换共享内容</span><button id="send" disabled>发送<svg viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7" stroke-width="2.4"/></svg></button></footer></article><article id="files">
+<h2><svg viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v11q0 2-2 2H4q-2 0-2-2zM2 10h20"/></svg>图片与文件</h2>
+<div id="incoming" hidden>
+<img id="preview" hidden alt="收到的图片">
+<strong id="filename"></strong><small id="size"></small>
+<footer><button id="remove">移除</button><a id="download" download>下载文件</a></footer>
+</div>
+<div id="dropzone">
+<input type="file" id="pick" hidden>
+<div id="info">可拖入文件或粘贴截图 · 单个限 100 MiB</div>
+<div class="controls"><button id="choose">选择图片或文件</button><button hidden id="upload">发送文件</button><button hidden id="cancel">取消</button></div>
+<progress hidden id="progress" max="100"></progress>
+</div></article>
+</div>
 <section hidden id="pair"><h2>连接 iPhone</h2><p>连接同一个 Wi-Fi 后<br>用 iPhone 相机扫描二维码</p><img id="code" alt="连接二维码"><select id="net" aria-label="网络地址">OPTIONS</select><p>如无法连接，请切换上方地址<br>并保持轻贴程序运行</p></section></div>
 <p class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 共享内容将在 10 分钟后清空。传输未加密，请使用可信 Wi-Fi。</p><aside id="msg" role="status"></aside></main>
 <script>
@@ -58,7 +84,9 @@ let version=-1,busy=false,timer
 function toast(s){$('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3200)}
 function buttons(){send.disabled=busy||!draft.value||!key;copy.disabled=!out.value;clearBtn.disabled=busy||!out.value}
 draft.oninput=buttons
+let serial=0,applied=0
 async function sync(body){
+ const seq=++serial
  const write=body!==undefined
  if(!key){$('state').textContent='请重新扫码';return}
  if(write){busy=true;buttons()}
@@ -67,6 +95,7 @@ async function sync(body){
  const r=await fetch('/clip',{method:write?'POST':'GET',headers:{'X-Key':key,'X-Version':String(version)},body,signal:c.signal})
  if(!r.ok){if(r.status===413)return toast('文字超过 256 KB，请分段发送');throw Error()}
  const a=await r.json()
+ if(seq>applied){applied=seq;renderFile(a.file)}
  if(a.v>version){version=a.v;out.value=a.text}
  $('state').textContent='已连接';$('state').classList.add('online')
  if(write){if(body===draft.value)draft.value='';toast(body?'已发送':'已清空')}
@@ -85,6 +114,83 @@ if(mode==='pc' && $('net').options.length){
 const update=()=>{$('code').src='/qr?i='+$('net').selectedIndex}
 $('net').onchange=update;update();$('pair').hidden=false
 }
+let selected=null,job=null,incoming=null
+const emptyHint=$('info').textContent
+const bytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(2)+' MiB'
+function renderFile(f){
+ if((incoming||{}).id===(f||{}).id)return
+ incoming=f
+ $('incoming').hidden=!f
+ $('preview').hidden=true
+ $('preview').removeAttribute('src')
+ $('filename').textContent=''
+ $('download').removeAttribute('href')
+ if(!f)return
+ const url='/get/'+f.id
+ $('filename').textContent=f.name
+ $('size').textContent=bytes(f.size)
+ $('download').href=url
+ $('download').download=f.name
+ if(f.preview){
+  $('preview').src=url+'?view=1'
+  $('preview').hidden=false
+ }
+}
+function chooseFile(f){
+ if(job)return
+ if(f&&f.size>104857600){toast('文件超过 100 MiB');f=null}
+ selected=f
+ $('info').textContent=f?f.name+' · '+bytes(f.size)+' · 发送后替换上一个文件':emptyHint
+ $('upload').hidden=$('cancel').hidden=!f
+ $('choose').hidden=!!f
+ $('pick').value=''
+}
+$('choose').onclick=()=>$('pick').click()
+$('pick').onchange=e=>chooseFile(e.target.files[0])
+$('cancel').onclick=()=>job?job.abort():chooseFile(null)
+document.addEventListener('paste',e=>{
+ const f=e.clipboardData?.files[0]
+ if(f){e.preventDefault();chooseFile(f);$('files').scrollIntoView({block:'nearest'})}
+})
+document.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();$('dropzone').classList.add('active')}}
+document.ondragend=document.ondragleave=()=>$('dropzone').classList.remove('active')
+document.ondrop=e=>{
+ e.preventDefault();document.ondragend()
+ if(e.dataTransfer.files.length!==1)return toast('请一次选择一个文件')
+ chooseFile(e.dataTransfer.files[0]);$('files').scrollIntoView({block:'nearest'})
+}
+$('remove').onclick=async()=>{
+ if(!incoming)return
+ try{
+  const r=await fetch('/file',{method:'DELETE',headers:{'X-Key':key,'X-ID':incoming.id}})
+  if(!r.ok)throw Error()
+  toast('共享文件已移除')
+ }catch{toast('移除失败，请检查连接或文件是否已更新')}
+ sync()
+}
+$('upload').onclick=()=>{
+ if(!selected||job)return
+ const x=job=new XMLHttpRequest()
+ x.open('POST','/file')
+ x.setRequestHeader('X-Key',key)
+ x.setRequestHeader('X-Name',encodeURIComponent(selected.name))
+ x.timeout=300000
+ $('upload').disabled=true
+ $('progress').hidden=false
+ $('progress').value=0
+ x.upload.onprogress=e=>{if(e.lengthComputable)$('progress').value=e.loaded/e.total*100}
+ x.onloadend=()=>{
+  job=null
+  $('upload').disabled=false
+  $('progress').hidden=true
+  if(x.status===200){chooseFile(null);toast('文件已发送')}
+  else if(x.status===409)toast('另一台设备正在上传，请稍后重试')
+  else toast('传输未完成，可重新发送')
+  sync()
+ }
+ x.send(selected)
+}
+
 async function poll(){if(!document.hidden)await sync();setTimeout(poll,1000)}
 poll()
 </script></html>
